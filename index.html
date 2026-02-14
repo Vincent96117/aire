@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TRIDENT — Scanner / Journal / Stats</title>
+<style>
+:root{
+  --bg:#0b0f17;--panel:#101828;--panel2:#0f172a;--text:#e5e7eb;--muted:#94a3b8;--line:#1f2a44;
+  --good:#22c55e;--bad:#ef4444;--warn:#f59e0b;--accent:#60a5fa;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+  --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans TC","PingFang TC","Microsoft JhengHei", Arial, sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1000px 700px at 20% -10%, #1b2b52 0%, rgba(27,43,82,0) 60%), var(--bg);
+color:var(--text);font-family:var(--sans)}
+header{position:sticky;top:0;z-index:10;background:rgba(11,15,23,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.wrap{max-width:1220px;margin:0 auto;padding:14px 16px}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#60a5fa,#a78bfa);box-shadow:0 10px 30px rgba(96,165,250,.25)}
+.title{font-weight:900;letter-spacing:.3px}
+.sub{font-size:12px;color:var(--muted)}
+.tabs{margin-left:auto;display:flex;gap:8px}
+.tab{border:1px solid var(--line);background:rgba(16,24,40,.6);color:var(--text);padding:8px 10px;border-radius:12px;cursor:pointer;font-weight:800;font-size:13px}
+.tab.active{border-color:rgba(96,165,250,.75);box-shadow:0 0 0 3px rgba(96,165,250,.12)}
+.grid{display:grid;grid-template-columns:1.35fr .9fr;gap:14px}
+@media (max-width:980px){.grid{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg, rgba(16,24,40,.86), rgba(15,23,42,.86));border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.hd{padding:14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.hd h2{margin:0;font-size:14px}
+.bd{padding:14px}
+.pill{font-family:var(--mono);font-size:12px;background:rgba(17,28,51,.9);border:1px solid var(--line);padding:4px 8px;border-radius:999px;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+input,select,textarea{width:100%;background:rgba(8,12,20,.65);border:1px solid var(--line);color:var(--text);padding:10px;border-radius:12px;outline:none}
+textarea{min-height:170px;resize:vertical;font-family:var(--mono);font-size:12px;line-height:1.35}
+.btn{border:1px solid var(--line);background:rgba(96,165,250,.12);color:var(--text);padding:10px 12px;border-radius:12px;font-weight:900;cursor:pointer}
+.btn.primary{background:linear-gradient(135deg, rgba(96,165,250,.22), rgba(167,139,250,.22));border-color:rgba(96,165,250,.55)}
+.btn.danger{background:rgba(239,68,68,.10);border-color:rgba(239,68,68,.35)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:980px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{padding:12px;border-radius:14px;background:rgba(17,28,51,.65);border:1px solid var(--line)}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:18px;font-weight:900;margin-top:6px;font-family:var(--mono)}
+.good{color:var(--good)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
+th,td{padding:8px;border-bottom:1px solid rgba(31,42,68,.8);vertical-align:top}
+th{color:var(--muted);font-weight:900;text-align:left}
+.hide{display:none}
+.small{font-size:12px;color:var(--muted)}
+pre{white-space:pre-wrap}
+.tag{display:inline-flex;gap:6px;align-items:center;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(17,28,51,.6);color:var(--muted);font-family:var(--mono);font-size:11px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <div class="title">TRIDENT</div>
+          <div class="sub">Scan hundreds → Top10 → Groq (Meta Llama) → Journal + Stats（不下單）</div>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-tab="scanner">Scanner</button>
+        <button class="tab" data-tab="journal">Journal</button>
+        <button class="tab" data-tab="stats">Stats</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+  <section id="tab-scanner">
+    <div class="grid">
+      <div class="card">
+        <div class="hd"><h2>掃描控制</h2><span class="pill" id="statusPill">IDLE</span><span class="pill" id="clockPill">—</span></div>
+        <div class="bd">
+          <div class="kpis" style="margin-bottom:12px">
+            <div class="kpi"><div class="k">Universe</div><div class="v" id="kpiUniverse">300</div></div>
+            <div class="kpi"><div class="k">Preselect</div><div class="v" id="kpiPreselect">60</div></div>
+            <div class="kpi"><div class="k">Top-K</div><div class="v" id="kpiTopK">10</div></div>
+            <div class="kpi"><div class="k">Warmup</div><div class="v" id="kpiWarmup">10m</div></div>
+          </div>
+          <div class="row">
+            <div style="flex:1;min-width:160px"><label>Universe</label><input id="universeN" type="number" min="50" max="1200" value="300"/></div>
+            <div style="flex:1;min-width:160px"><label>Preselect</label><input id="preselectN" type="number" min="10" max="400" value="60"/></div>
+            <div style="flex:1;min-width:160px"><label>Top-K</label><input id="topkN" type="number" min="1" max="30" value="10"/></div>
+            <div style="flex:1;min-width:160px"><label>Cycle（秒）</label><input id="cycleSec" type="number" min="10" max="300" value="60"/></div>
+            <div style="flex:1;min-width:160px"><label>Warmup（分，0=不熱機）</label><input id="warmupMin" type="number" min="0" max="60" value="10"/></div>
+            <div style="flex:1;min-width:160px"><label>自動丟 AI</label>
+              <select id="autoAI"><option value="0">關</option><option value="1" selected>開</option></select>
+            </div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn primary" id="btnStart">開始</button>
+            <button class="btn" id="btnOneShot">跑一次</button>
+            <button class="btn danger" id="btnStop">停止</button>
+            <button class="btn" id="btnClear">清空</button>
+          </div>
+          <div class="small" style="margin-top:10px">熱機期間只累積樣本、不丟 AI；結束後每個 cycle 自動丟 AI（可關）。</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2>Groq / Prompt</h2><span class="pill">GROQ</span></div>
+        <div class="bd">
+          <div class="row">
+            <div style="flex:1;min-width:220px"><label>Groq API Key</label><input id="groqKey" type="password" placeholder="gsk_..."/></div>
+            <div style="flex:1;min-width:220px"><label>Model</label><input id="groqModel" value="llama-3.3-70b-versatile"/></div>
+          </div>
+          <div style="margin-top:10px">
+            <label>Prompt（可直接貼你的可跑版）</label>
+            <textarea id="promptBox"></textarea>
+            <div class="row" style="margin-top:10px">
+              <button class="btn" id="btnSavePrompt">儲存 Prompt</button>
+              <button class="btn" id="btnAIOnce">手動丟 AI</button>
+            </div>
+            <div class="small" style="margin-top:10px">AI 原始輸出與解析結果都會進 Journal；Trades 會用 TP/SL 模擬命中並統計。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="hd"><h2>Top-K Snapshot</h2><span class="pill" id="snapshotPill">—</span><span class="tag" id="readyTag">READY=0</span></div>
+      <div class="bd" style="overflow:auto">
+        <table>
+          <thead><tr><th>#</th><th>Symbol</th><th>Score</th><th>SpreadZ</th><th>DisZ</th><th>LiqZ</th><th>VacZ</th><th>CVDZ</th><th>ANOM</th><th>IGN</th></tr></thead>
+          <tbody id="topkBody"></tbody>
+        </table>
+        <div class="small" id="lastCycleInfo" style="margin-top:8px">—</div>
+      </div>
+    </div>
+  </section>
+
+
+    <div class="card" style="margin-top:14px">
+      <div class="hd"><h2>當前持倉</h2><span class="pill" id="posCount">0</span></div>
+      <div class="bd" style="overflow:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Symbol</th><th>Side</th><th>Entry</th><th>Mark</th><th>PnL%</th><th>Dist→SL%</th><th>Dist→TP%</th><th>Hold</th><th>Conf</th><th>Mode</th>
+            </tr>
+          </thead>
+          <tbody id="posBody"></tbody>
+        </table>
+        <div class="small" style="margin-top:8px">規則：同一幣種同時只允許 1 筆持倉；冷卻與 no-flip 由前端硬控。</div>
+      </div>
+    </div>
+  <section id="tab-journal" class="hide">
+    <div class="card">
+      <div class="hd"><h2>Journal</h2><span class="pill" id="journalCount">0</span><span class="pill" id="tradeCount">0</span></div>
+      <div class="bd">
+        <div class="row">
+          <button class="btn" id="btnExportJSON">匯出 JSON</button>
+          <button class="btn" id="btnExportCSV">匯出 Trades CSV</button>
+        </div>
+        <div style="margin-top:12px;overflow:auto">
+          <table>
+            <thead><tr><th>Time</th><th>Type</th><th>Symbol</th><th>Summary</th><th>Details</th></tr></thead>
+            <tbody id="journalBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-stats" class="hide">
+    <div class="grid">
+      <div class="card">
+        <div class="hd"><h2>績效總覽</h2><span class="pill" id="statsPill">—</span></div>
+        <div class="bd">
+          <div class="kpis">
+            <div class="kpi"><div class="k">Trades</div><div class="v" id="sTrades">0</div></div>
+            <div class="kpi"><div class="k">Win Rate</div><div class="v" id="sWinRate">0%</div></div>
+            <div class="kpi"><div class="k">Avg RR</div><div class="v" id="sAvgRR">0.00</div></div>
+            <div class="kpi"><div class="k">Expectancy (RR)</div><div class="v" id="sExp">0.00</div></div>
+            <div class="kpi"><div class="k">Profit Factor</div><div class="v" id="sPF">0.00</div></div>
+            <div class="kpi"><div class="k">Max Drawdown (RR)</div><div class="v bad" id="sMDD">0.00</div></div>
+            <div class="kpi"><div class="k">Max Win (RR)</div><div class="v good" id="sMaxWin">0.00</div></div>
+            <div class="kpi"><div class="k">Max Loss (RR)</div><div class="v bad" id="sMaxLoss">0.00</div></div>
+          </div>
+          <div class="small" id="streakBox" style="margin-top:10px">—</div>
+          <div class="small" id="sharpeBox" style="margin-top:6px">—</div>
+
+          <div class="card" style="margin-top:12px">
+            <div class="hd"><h2>分層：Side / Mode</h2></div>
+            <div class="bd" style="padding:10px;overflow:auto">
+              <table><thead><tr><th>Group</th><th>Trades</th><th>WinRate</th><th>AvgRR</th><th>NetRR</th></tr></thead><tbody id="byGroupBody"></tbody></table>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:12px">
+            <div class="hd"><h2>分佈：Confidence Bucket</h2></div>
+            <div class="bd" style="padding:10px;overflow:auto">
+              <table><thead><tr><th>Bucket</th><th>Trades</th><th>WinRate</th><th>AvgRR</th><th>NetRR</th></tr></thead><tbody id="byConfBody"></tbody></table>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2>By Symbol / By Day</h2><span class="pill">Top 60</span></div>
+        <div class="bd">
+          <div class="card">
+            <div class="hd"><h2>By Symbol</h2></div>
+            <div class="bd" style="padding:10px;overflow:auto;max-height:300px">
+              <table><thead><tr><th>Symbol</th><th>Trades</th><th>WinRate</th><th>AvgRR</th><th>NetRR</th><th>MaxDD</th></tr></thead><tbody id="bySymbolBody"></tbody></table>
+            </div>
+          </div>
+          <div class="card" style="margin-top:12px">
+            <div class="hd"><h2>By Day</h2></div>
+            <div class="bd" style="padding:10px;overflow:auto;max-height:300px">
+              <table><thead><tr><th>Date</th><th>Trades</th><th>WinRate</th><th>AvgRR</th><th>NetRR</th></tr></thead><tbody id="byDayBody"></tbody></table>
+            </div>
+          </div>
+          <div class="small" style="margin-top:8px">註：統計只看「已結束交易」（TP/SL 觸發）。Open trades 不計入。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
